@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}エラー - Used Car Pricing{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="text-center">
+            <h1 class="display-1">{{ error_code }}</h1>
+            <p class="fs-3"><span class="text-danger">おっと!</span> エラーが発生しました。</p>
+            <p class="lead">{{ error_message }}</p>
+            <a href="/" class="btn btn-primary">ホームに戻る</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

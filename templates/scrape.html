@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}スクレイピング - Used Car Pricing{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>i-Auc スクレイピング</h1>
+        <p class="lead">i-Aucサイトから車両情報を取得します。</p>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <form method="POST" id="scrapeForm">
+            <div class="card">
+                <div class="card-header">
+                    <h5>スクレイピング設定</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="cookie_string" class="form-label">Cookieデータ <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="cookie_string" name="cookie_string" rows="5" required
+                                placeholder="i-Aucサイトのログイン後のCookieデータを貼り付けてください">{{ cookie_string or '' }}</textarea>
+                        <div class="form-text">ブラウザの開発者ツールでCookieを取得してください。</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="max_vehicles" class="form-label">取得する車両数の上限</label>
+                        <input type="number" class="form-control" id="max_vehicles" name="max_vehicles"
+                               value="{{ max_vehicles or 50 }}" min="1" max="1000">
+                        <div class="form-text">空白または0の場合は全車両を取得します（時間がかかります）。</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="export_csv" name="export_csv" checked>
+                            <label class="form-check-label" for="export_csv">
+                                CSV形式でエクスポート
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <button type="submit" class="btn btn-primary" id="startScrapeBtn">
+                        <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                        スクレイピング開始
+                    </button>
+                    <button type="button" class="btn btn-secondary ms-2" onclick="window.location.href='/'">
+                        キャンセル
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="progress-container" id="progressContainer">
+    <div class="card">
+        <div class="card-body">
+            <h5>スクレイピング実行中...</h5>
+            <div class="progress mb-3">
+                <div class="progress-bar progress-bar-striped progress-bar-animated"
+                     role="progressbar" style="width: 0%" id="progressBar"></div>
+            </div>
+            <div id="progressText">準備中...</div>
+        </div>
+    </div>
+</div>
+
+{% if results %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5>スクレイピング結果 ({{ results|length }}件)</h5>
+                {% if csv_file %}
+                <a href="/download/{{ csv_file }}" class="btn btn-success btn-sm">
+                    <i class="bi bi-download"></i> CSVダウンロード
+                </a>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if results|length > 0 %}
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>車両ID</th>
+                                <th>メーカー</th>
+                                <th>車名</th>
+                                <th>型式</th>
+                                <th>金額</th>
+                                <th>ステータス</th>
+                                <th>詳細</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in results %}
+                            <tr>
+                                <td>{{ item.vehicleId }}</td>
+                                <td>{{ item.メーカー }}</td>
+                                <td>{{ item.車名 }}</td>
+                                <td>{{ item.型式 }}</td>
+                                <td class="price-cell">
+                                    {% if item.金額 > 0 %}
+                                        ¥{{ "{:,}".format(item.金額) }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.ステータス == 200 %}
+                                        <span class="badge bg-success">成功</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">エラー</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.詳細URL %}
+                                        <a href="{{ item.詳細URL }}" target="_blank" class="btn btn-outline-primary btn-sm">
+                                            詳細を見る
+                                        </a>
+                                    {% endif %}
+                                    {% if item.エラー %}
+                                        <small class="text-danger d-block">{{ item.エラー }}</small>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-warning" role="alert">
+                    データが取得できませんでした。Cookieの設定を確認してください。
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('scrapeForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const form = this;
+    const btn = document.getElementById('startScrapeBtn');
+    const spinner = btn.querySelector('.spinner-border');
+    const progressContainer = document.getElementById('progressContainer');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+
+    // ボタンを無効化
+    btn.disabled = true;
+    spinner.classList.remove('d-none');
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 実行中...';
+
+    // プログレスバーを表示
+    progressContainer.style.display = 'block';
+
+    // 実際のフォーム送信
+    form.submit();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}ホーム - Used Car Pricing{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>中古車価格スクレイピングシステム</h1>
+        <p class="lead">i-Aucサイトから中古車の価格情報を取得して分析します。</p>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">スクレイピング実行</h5>
+                <p class="card-text">i-Aucサイトから最新の車両情報を取得します。</p>
+                <a href="/scrape" class="btn btn-primary">スクレイピングページへ</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">システム情報</h5>
+                <p class="card-text">最後のスクレイピング実行:
+                    {% if last_scrape %}
+                        {{ last_scrape.strftime('%Y-%m-%d %H:%M:%S') }}
+                    {% else %}
+                        未実行
+                    {% endif %}
+                </p>
+                <p class="card-text">取得済み車両数: {{ vehicle_count }}台</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <h3>使用方法</h3>
+        <ol>
+            <li>i-Aucサイトにログインして、ブラウザのCookieを取得してください</li>
+            <li>「スクレイピングページ」でCookieを入力してスクレイピングを実行します</li>
+            <li>結果が表示され、CSVファイルとしてダウンロードできます</li>
+        </ol>
+
+        <div class="alert alert-warning" role="alert">
+            <strong>注意:</strong> スクレイピングは適切な間隔で実行し、サーバーに負荷をかけないようにしてください。
+        </div>
+    </div>
+</div>
+{% endblock %}
